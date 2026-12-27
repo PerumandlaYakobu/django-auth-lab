@@ -7,6 +7,8 @@ from .views import (
     TokenItemListCreateView,
 )
 
+# MY URL
+
 urlpatterns = [
     path("login/", ObtainAuthTokenView.as_view(), name="token-login"),
     path("logout/", RevokeAuthTokenView.as_view(), name="token-logout"),
