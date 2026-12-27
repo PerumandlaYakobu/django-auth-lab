@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Django Auth Lab{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Django Auth Lab</h1>
+        <p class="subtitle">1 Project &middot; 5 Apps &middot; 5 Authentication Strategies &middot; SQLite Only</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-db">SQLite: db.sqlite3</span>
+        <a class="btn btn-outline btn-sm" href="/admin/" target="_blank">Django Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Single Django project with separate apps for Global Basic, View-Specific, Token, Session, and JWT authentication.
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

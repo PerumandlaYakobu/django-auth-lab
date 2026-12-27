@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Quick User Bar -->
+<section class="card quick-bar">
+  <div class="quick-bar-info">
+    <strong>Demo Users:</strong>
+    <code>demo</code> / <code>demo1234</code> &nbsp;|&nbsp;
+    <code>admin</code> / <code>admin1234</code> (Admin)
+  </div>
+  <button type="button" class="btn btn-outline btn-sm" id="toggle-register">+ Register New User</button>
+</section>
+
+<section class="card hidden" id="register-card">
+  <h2>Register New User <span class="endpoint-tag">POST /api/register/ (AllowAny)</span></h2>
+  <form id="register-form" class="inline-form">
+    <input type="text" id="reg-username" placeholder="Username" required />
+    <input type="email" id="reg-email" placeholder="Email (optional)" />
+    <input type="password" id="reg-password" placeholder="Password (min 4 chars)" required />
+    <button type="submit" class="btn btn-primary">Create User</button>
+  </form>
+</section>
+
+<!-- Tab Navigation -->
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="basic">1. Global Basic</button>
+  <button class="tab" data-tab="view-specific">2. View-Specific</button>
+  <button class="tab" data-tab="token">3. Token Auth</button>
+  <button class="tab" data-tab="session">4. Session Auth</button>
+  <button class="tab" data-tab="jwt">5. JWT Auth</button>
+  <button class="tab" data-tab="overview">All SQLite Items</button>
+</nav>
+
+<!-- 1. Global Basic Auth -->
+<section class="card tab-panel active" id="panel-basic">
+  <div class="panel-head">
+    <div>
+      <h2>Global Basic Authentication</h2>
+      <p class="muted">App: <code>basic_auth_app</code> &mdash; Inherits <code>REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"]</code> = <code>BasicAuthentication</code> (no view-level override).</p>
+    </div>
+    <span class="endpoint-tag">/api/basic/items/</span>
+  </div>
+
+  <div class="auth-box">
+    <h3>Credentials (sent as <code>Authorization: Basic base64(user:pass)</code>)</h3>
+    <div class="inline-form">
+      <input type="text" id="basic-username" value="demo" placeholder="Username" />
+      <input type="password" id="basic-password" value="demo1234" placeholder="Password" />
+      <button type="button" class="btn btn-outline" id="basic-load-btn">Load Items</button>
+    </div>
+  </div>
+
+  <form class="add-form" id="basic-add-form">
+    <h3>Add Item</h3>
+    <div class="inline-form">
+      <input type="text" id="basic-title" placeholder="Item title" required />
+      <input type="text" id="basic-desc" placeholder="Description (optional)" />
+      <button type="submit" class="btn btn-primary">Add Item</button>
+    </div>
+  </form>
+
+  <div class="items-section">
+    <h3>Items (<code>global_basic</code>)</h3>
+    <div id="basic-items" class="items-list"><p class="muted">Click "Load Items" or add a new item.</p></div>
+  </div>
+</section>
+
+<!-- 2. View-Specific Auth -->
+<section class="card tab-panel" id="panel-view-specific">
+  <div class="panel-head">
+    <div>
+      <h2>View-Specific Authentication</h2>
+      <p class="muted">App: <code>view_specific_app</code> &mdash; Explicitly overrides global Basic Auth differently on each view.</p>
+    </div>
+    <span class="endpoint-tag">/api/view-specific/</span>
+  </div>
+
+  <div class="rules-grid">
+    <div class="rule-card">
+      <strong>GET /public/</strong>
+      <span><code>authentication_classes = []</code> &middot; <code>AllowAny</code></span>
+    </div>
+    <div class="rule-card">
+      <strong>GET /items/</strong>
+      <span>Read-only public (<code>IsAuthenticatedOrReadOnly</code>)</span>
+    </div>
+    <div class="rule-card">
+      <strong>POST /items/</strong>
+      <span><code>[SessionAuthentication, BasicAuthentication]</code></span>
+    </div>
+    <div class="rule-card">
+      <strong>DELETE /items/&lt;id&gt;/</strong>
+      <span><code>[TokenAuthentication, JWTAuthentication]</code> only!</span>
+    </div>
+  </div>
+
+  <div class="auth-box">
+    <div class="inline-form">
+      <button type="button" class="btn btn-outline" id="vs-public-btn">Test Public GET (No Auth)</button>
+      <button type="button" class="btn btn-outline" id="vs-load-btn">Load Items (No Auth)</button>
+    </div>
+  </div>
+
+  <form class="add-form" id="vs-add-form">
+    <h3>Add Item (requires Session OR Basic Auth)</h3>
+    <div class="inline-form">
+      <select id="vs-add-mode">
+        <option value="basic">Use Basic Auth (demo / basic tab creds)</option>
+        <option value="session">Use Active Session Cookie</option>
+      </select>
+      <input type="text" id="vs-title" placeholder="Item title" required />
+      <input type="text" id="vs-desc" placeholder="Description (optional)" />
+      <button type="submit" class="btn btn-primary">Add Item</button>
+    </div>
+  </form>
+
+  <div class="auth-box">
+    <h3>Delete Method (requires Token OR JWT Auth — Basic/Session will return 401!)</h3>
+    <div class="inline-form">
+      <select id="vs-delete-mode">
+        <option value="token">Use DRF Token (from Tab 3)</option>
+        <option value="jwt">Use JWT Access Token (from Tab 5)</option>
+        <option value="basic">Test Basic Auth (Should Fail 401)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="items-section">
+    <h3>Items (<code>view_specific</code>)</h3>
+    <div id="vs-items" class="items-list"><p class="muted">Click "Load Items" to fetch items.</p></div>
+  </div>
+</section>
+
+<!-- 3. Token Auth -->
+<section class="card tab-panel" id="panel-token">
+  <div class="panel-head">
+    <div>
+      <h2>Token Authentication (DRF authtoken)</h2>
+      <p class="muted">App: <code>token_auth_app</code> &mdash; Token stored in SQLite table <code>authtoken_token</code>, sent via <code>Authorization: Token &lt;key&gt;</code>.</p>
+    </div>
+    <span class="endpoint-tag">/api/token/</span>
+  </div>
+
+  <div class="auth-box">
+    <h3>Step 1: Obtain or Revoke Token</h3>
+    <div class="inline-form">
+      <input type="text" id="token-username" value="demo" placeholder="Username" />
+      <input type="password" id="token-password" value="demo1234" placeholder="Password" />
+      <button type="button" class="btn btn-primary" id="token-login-btn">Get Token</button>
+      <button type="button" class="btn btn-danger-outline" id="token-logout-btn">Revoke Token</button>
+      <button type="button" class="btn btn-outline" id="token-load-btn">Load Items</button>
+    </div>
+    <div class="token-display">
+      <span>Active Token:</span>
+      <code id="token-value">None</code>
+    </div>
+  </div>
+
+  <form class="add-form" id="token-add-form">
+    <h3>Step 2: Add Item (with Token Header)</h3>
+    <div class="inline-form">
+      <input type="text" id="token-title" placeholder="Item title" required />
+      <input type="text" id="token-desc" placeholder="Description (optional)" />
+      <button type="submit" class="btn btn-primary">Add Item</button>
+    </div>
+  </form>
+
+  <div class="items-section">
+    <h3>Items (<code>token</code>)</h3>
+    <div id="token-items" class="items-list"><p class="muted">Get a token and click "Load Items".</p></div>
+  </div>
+</section>
+
+<!-- 4. Session Auth -->
+<section class="card tab-panel" id="panel-session">
+  <div class="panel-head">
+    <div>
+      <h2>Session Authentication (Cookie + CSRF)</h2>
+      <p class="muted">App: <code>session_auth_app</code> &mdash; Session stored in SQLite table <code>django_session</code>; unsafe methods require <code>X-CSRFToken</code>.</p>
+    </div>
+    <span class="endpoint-tag">/api/session/</span>
+  </div>
+
+  <div class="auth-box">
+    <h3>Step 1: Start / End Session</h3>
+    <div class="inline-form">
+      <input type="text" id="session-username" value="demo" placeholder="Username" />
+      <input type="password" id="session-password" value="demo1234" placeholder="Password" />
+      <button type="button" class="btn btn-primary" id="session-login-btn">Session Login</button>
+      <button type="button" class="btn btn-danger-outline" id="session-logout-btn">Session Logout</button>
+      <button type="button" class="btn btn-outline" id="session-load-btn">Load Items</button>
+    </div>
+    <div class="token-display">
+      <span>Session Status:</span>
+      <code id="session-status">Checking...</code>
+    </div>
+  </div>
+
+  <form class="add-form" id="session-add-form">
+    <h3>Step 2: Add Item (Cookie + X-CSRFToken)</h3>
+    <div class="inline-form">
+      <input type="text" id="session-title" placeholder="Item title" required />
+      <input type="text" id="session-desc" placeholder="Description (optional)" />
+      <button type="submit" class="btn btn-primary">Add Item</button>
+    </div>
+  </form>
+
+  <div class="items-section">
+    <h3>Items (<code>session</code>)</h3>
+    <div id="session-items" class="items-list"><p class="muted">Login with session and click "Load Items".</p></div>
+  </div>
+</section>
+
+<!-- 5. JWT Auth -->
+<section class="card tab-panel" id="panel-jwt">
+  <div class="panel-head">
+    <div>
+      <h2>JWT Authentication (SimpleJWT)</h2>
+      <p class="muted">App: <code>jwt_auth_app</code> &mdash; Stateless signed tokens sent via <code>Authorization: Bearer &lt;access_token&gt;</code>.</p>
+    </div>
+    <span class="endpoint-tag">/api/jwt/</span>
+  </div>
+
+  <div class="auth-box">
+    <h3>Step 1: Obtain, Refresh, or Verify JWT</h3>
+    <div class="inline-form">
+      <input type="text" id="jwt-username" value="demo" placeholder="Username" />
+      <input type="password" id="jwt-password" value="demo1234" placeholder="Password" />
+      <button type="button" class="btn btn-primary" id="jwt-login-btn">Get JWT Pair</button>
+      <button type="button" class="btn btn-outline" id="jwt-refresh-btn">Refresh Access</button>
+      <button type="button" class="btn btn-outline" id="jwt-verify-btn">Verify Access</button>
+      <button type="button" class="btn btn-danger-outline" id="jwt-clear-btn">Clear</button>
+      <button type="button" class="btn btn-outline" id="jwt-load-btn">Load Items</button>
+    </div>
+    <div class="token-display">
+      <span>Access JWT:</span>
+      <code id="jwt-access-value">None</code>
+    </div>
+    <div class="token-display">
+      <span>Refresh JWT:</span>
+      <code id="jwt-refresh-value">None</code>
+    </div>
+  </div>
+
+  <form class="add-form" id="jwt-add-form">
+    <h3>Step 2: Add Item (with Bearer Access Token)</h3>
+    <div class="inline-form">
+      <input type="text" id="jwt-title" placeholder="Item title" required />
+      <input type="text" id="jwt-desc" placeholder="Description (optional)" />
+      <button type="submit" class="btn btn-primary">Add Item</button>
+    </div>
+  </form>
+
+  <div class="items-section">
+    <h3>Items (<code>jwt</code>)</h3>
+    <div id="jwt-items" class="items-list"><p class="muted">Get a JWT pair and click "Load Items".</p></div>
+  </div>
+</section>
+
+<!-- 6. All SQLite Items Overview -->
+<section class="card tab-panel" id="panel-overview">
+  <div class="panel-head">
+    <div>
+      <h2>All SQLite Items Overview</h2>
+      <p class="muted">Read-only view of every row currently saved in <code>core_item</code> inside <code>db.sqlite3</code>.</p>
+    </div>
+    <button type="button" class="btn btn-outline" id="overview-refresh-btn">Refresh DB Overview</button>
+  </div>
+  <div class="stats-grid" id="overview-stats"></div>
+  <div id="overview-items" class="items-list"><p class="muted">Loading...</p></div>
+</section>
+
+<!-- Live API Response Inspector -->
+<section class="card inspector">
+  <div class="inspector-head">
+    <h3>Last API Response</h3>
+    <span id="resp-meta" class="muted">No requests yet</span>
+  </div>
+  <pre id="resp-body">Interact with any tab above to inspect the HTTP status, headers, and JSON response.</pre>
+</section>
+
+{% endblock %}
